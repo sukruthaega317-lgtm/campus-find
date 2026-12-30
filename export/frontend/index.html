@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CampusFind — Smart Campus Lost &amp; Found</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Auth Screen -->
+  <section id="auth-screen" class="auth-layout">
+    <div class="auth-card">
+      <div class="brand">
+        <span class="brand-mark">CF</span>
+        <span class="brand-text">Campus<span>Find</span></span>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button id="tab-login" class="tab active" type="button">Sign In</button>
+        <button id="tab-register" class="tab" type="button">Create Account</button>
+        <button id="tab-admin" class="tab" type="button">Admin</button>
+      </div>
+
+      <div id="auth-error" class="alert error hidden"></div>
+      <div id="auth-notice" class="alert success hidden"></div>
+
+      <!-- Student Login Form -->
+      <form id="login-form" class="form">
+        <h1>Welcome back</h1>
+        <p class="muted">Sign in with your college email or student ID.</p>
+        <label>Email or Student ID
+          <input id="login-identifier" type="text" required placeholder="name@campus.edu or CS24-1042" />
+        </label>
+        <label>Password
+          <div class="password-wrap">
+            <input id="login-password" type="password" required placeholder="Enter password" />
+            <button id="toggle-login-pw" class="link-btn" type="button">Show</button>
+          </div>
+        </label>
+        <button class="btn primary full" type="submit">Sign In</button>
+      </form>
+
+      <!-- Registration Form -->
+      <form id="register-form" class="form hidden">
+        <h1>Create student account</h1>
+        <p class="muted">Register to report belongings and chat securely.</p>
+        <label>Full Name
+          <input id="reg-name" type="text" required placeholder="Your full name" />
+        </label>
+        <div class="grid-2">
+          <label>Student ID
+            <input id="reg-id" type="text" required placeholder="CS25-0192" />
+          </label>
+          <label>Department
+            <input id="reg-dept" type="text" value="Computer Science" />
+          </label>
+        </div>
+        <label>College Email
+          <input id="reg-email" type="email" required placeholder="student@campus.edu" />
+        </label>
+        <div class="grid-2">
+          <label>Password
+            <input id="reg-password" type="password" required minlength="8" placeholder="Min. 8 chars" />
+          </label>
+          <label>Confirm Password
+            <input id="reg-confirm" type="password" required minlength="8" placeholder="Repeat password" />
+          </label>
+        </div>
+        <button class="btn primary full" type="submit">Create Account</button>
+      </form>
+
+      <!-- Admin Login Form -->
+      <form id="admin-form" class="form hidden">
+        <h1>Admin sign in</h1>
+        <p class="muted">Requires server environment variable ADMIN_PASSCODE.</p>
+        <label>Administrator Password
+          <input id="admin-password" type="password" required placeholder="Enter admin password" />
+        </label>
+        <button class="btn navy full" type="submit">Sign In as Admin</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Main Workspace -->
+  <div id="app-shell" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="brand inverted">
+        <span class="brand-mark">CF</span>
+        <span class="brand-text">Campus<span>Find</span></span>
+      </div>
+      <nav class="nav">
+        <button class="nav-link active" data-view="dashboard" type="button">Dashboard</button>
+        <button class="nav-link" data-view="report-lost" type="button">Report Lost</button>
+        <button class="nav-link" data-view="report-found" type="button">Report Found</button>
+        <button class="nav-link" data-view="search" type="button">Search Items</button>
+        <button class="nav-link" data-view="my-reports" type="button">My Reports</button>
+        <button class="nav-link" data-view="chatbox" type="button">Chatbox</button>
+      </nav>
+      <div class="sidebar-footer">
+        <div id="user-display" class="user-name"></div>
+        <button id="logout-btn" class="btn outline-light full" type="button">Logout</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <h2 id="view-title">Dashboard</h2>
+        <button id="quick-report-btn" class="btn primary" type="button">Report Item</button>
+      </header>
+
+      <div id="toast" class="toast hidden"></div>
+
+      <!-- Dashboard -->
+      <section id="view-dashboard" class="view">
+        <div class="hero-card">
+          <div>
+            <h1 id="welcome-heading">Welcome back</h1>
+            <p class="muted">Track lost belongings, possible matches, and chat securely with finders or owners.</p>
+          </div>
+          <div class="btn-row">
+            <button id="cta-lost" class="btn navy" type="button">Report Lost Item</button>
+            <button id="cta-found" class="btn primary" type="button">Report Found Item</button>
+          </div>
+        </div>
+        <div id="stats-grid" class="stats-grid"></div>
+        <h3>Recently reported items</h3>
+        <div id="recent-grid" class="items-grid"></div>
+      </section>
+
+      <!-- Report Lost / Found -->
+      <section id="view-report" class="view hidden">
+        <form id="report-form" class="panel form">
+          <h3 id="report-heading">Report Lost Item</h3>
+          <div id="report-error" class="alert error hidden"></div>
+          <label>Item Name
+            <input id="rep-title" type="text" required placeholder="e.g. Navy Blue Backpack" />
+          </label>
+          <div class="grid-2">
+            <label>Category
+              <select id="rep-category">
+                <option>ID Card</option>
+                <option>Books</option>
+                <option selected>Electronics</option>
+                <option>Wallet</option>
+                <option>Bags</option>
+                <option>Keys</option>
+                <option>Other</option>
+              </select>
+            </label>
+            <label>Date
+              <input id="rep-date" type="date" required />
+            </label>
+          </div>
+          <label>Campus Location
+            <input id="rep-location" type="text" required placeholder="e.g. Central Library" />
+          </label>
+          <label>Description
+            <textarea id="rep-desc" rows="4" required placeholder="Color, brand, stickers, distinguishing marks..."></textarea>
+          </label>
+          <label>Image Upload (optional, max 4 MB)
+            <input id="rep-image" type="file" accept="image/jpeg,image/png,image/webp" />
+          </label>
+          <button id="rep-submit" class="btn primary" type="submit">Submit Lost Report</button>
+        </form>
+      </section>
+
+      <!-- Search Items -->
+      <section id="view-search" class="view hidden">
+        <div class="panel search-bar">
+          <input id="search-q" type="search" placeholder="Search item name, description, or location..." />
+          <select id="search-category">
+            <option value="All">All Categories</option>
+            <option>ID Card</option><option>Books</option><option>Electronics</option>
+            <option>Wallet</option><option>Bags</option><option>Keys</option><option>Other</option>
+          </select>
+          <select id="search-status">
+            <option value="All">All Statuses</option>
+            <option>Lost</option><option>Found</option><option>Possible Match</option><option>Returned</option>
+          </select>
+          <button id="search-btn" class="btn primary" type="button">Search</button>
+        </div>
+        <div id="search-grid" class="items-grid"></div>
+      </section>
+
+      <!-- My Reports -->
+      <section id="view-my-reports" class="view hidden">
+        <div id="my-reports-list" class="stack"></div>
+      </section>
+
+      <!-- Two-Way Chatbox -->
+      <section id="view-chatbox" class="view hidden">
+        <div class="chat-layout">
+          <div class="chat-threads">
+            <div class="chat-header">Conversations</div>
+            <div id="thread-list"></div>
+          </div>
+          <div class="chat-pane">
+            <div id="chat-active-header" class="chat-header">Select a conversation</div>
+            <div id="chat-messages" class="chat-messages"></div>
+            <form id="chat-form" class="chat-composer">
+              <input id="chat-input" type="text" placeholder="Type a message..." />
+              <button class="btn primary" type="submit">Send</button>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Item Detail Modal -->
+  <div id="detail-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span id="detail-status" class="badge"></span>
+        <button id="detail-close" class="link-btn" type="button">Close</button>
+      </div>
+      <div id="detail-body"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
