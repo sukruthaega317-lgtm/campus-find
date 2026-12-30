@@ -30,7 +30,9 @@ import {
 } from './server/types.ts';
 
 dotenv.config();
-ensureDirectories();
+if (!isMongoConfigured()) {
+  ensureDirectories();
+}
 
 const PORT = Number(process.env.PORT || 3000);
 const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
@@ -62,6 +64,13 @@ type AsyncRoute = (req: Request, res: Response, next: NextFunction) => Promise<v
 function asyncHandler(fn: AsyncRoute) {
   return (req: Request, res: Response, next: NextFunction): void => {
     Promise.resolve(fn(req, res, next)).catch((err) => {
+      const code = (err as { code?: number })?.code;
+      if (code === 11000) {
+        if (!res.headersSent) {
+          res.status(409).json({ error: 'A record with that unique value already exists.' });
+        }
+        return;
+      }
       console.error('API error:', err instanceof Error ? err.message : 'Unknown error');
       if (!res.headersSent) {
         res.status(500).json({ error: 'An unexpected server error occurred. Please try again.' });
@@ -308,10 +317,10 @@ async function startServer(): Promise<void> {
     '/api/health',
     asyncHandler(async (_req, res) => {
       try {
-        await pingDatabase();
-        res.json({ status: 'ok' });
+        const database = await pingDatabase();
+        res.json({ status: 'ok', database });
       } catch {
-        res.status(503).json({ status: 'degraded' });
+        res.status(503).json({ status: 'degraded', database: 'unreachable' });
       }
     }),
   );
@@ -1413,6 +1422,24 @@ async function startServer(): Promise<void> {
     res.status(404).json({ error: 'API endpoint not found.' });
   });
 
+  // Return clean JSON errors for oversized uploads or malformed JSON bodies
+  app.use((err: { type?: string; status?: number; message?: string }, _req: Request, res: Response, next: NextFunction) => {
+    if (res.headersSent) {
+      next(err);
+      return;
+    }
+    if (err?.type === 'entity.too.large' || err?.status === 413) {
+      res.status(413).json({ error: 'Image is too large. Please upload a JPEG, PNG, or WebP under 4 MB.' });
+      return;
+    }
+    if (err?.type === 'entity.parse.failed' || err instanceof SyntaxError) {
+      res.status(400).json({ error: 'Invalid JSON request payload.' });
+      return;
+    }
+    console.error('Unhandled middleware error:', err?.message || 'Unknown error');
+    res.status(500).json({ error: 'An unexpected server error occurred.' });
+  });
+
   // Vite dev middleware or static production build
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
@@ -1423,20 +1450,39 @@ async function startServer(): Promise<void> {
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(process.cwd(), 'dist');
-    app.use(express.static(distDir));
-    app.get('*', (_req, res) => {
+    // Never expose the bundled backend server file over HTTP
+    app.use((req, res, next) => {
+      const lower = req.path.toLowerCase();
+      if (lower === '/server.mjs' || lower.endsWith('.mjs') || lower.endsWith('.map')) {
+        res.status(404).end();
+        return;
+      }
+      next();
+    });
+    app.use(express.static(distDir, { dotfiles: 'ignore' }));
+    app.get('*', (req, res) => {
+      if (req.path.startsWith('/assets/') || req.path.startsWith('/src/assets/')) {
+        res.status(404).end();
+        return;
+      }
       res.sendFile(path.resolve(distDir, 'index.html'));
     });
   }
 
   const server = app.listen(PORT, '0.0.0.0', () => {
     const mode = isMongoConfigured() ? 'MongoDB' : 'local file storage';
-    console.log(`CampusFind server listening on http://localhost:${PORT} (${mode})`);
+    console.log(`CampusFind server listening on http://0.0.0.0:${PORT} (${mode})`);
   });
 
+  let shuttingDown = false;
   const shutdown = async () => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    const forceTimer = setTimeout(() => process.exit(0), 5000);
+    forceTimer.unref();
     server.close();
     await closeMongo();
+    clearTimeout(forceTimer);
     process.exit(0);
   };
   process.on('SIGTERM', shutdown);
