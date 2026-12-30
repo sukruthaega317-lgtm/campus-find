@@ -1449,6 +1449,12 @@ export function createApiApp(): express.Express {
     }),
   );
 
+  // Explicit 405 instead of 404 when auth POST endpoints are opened via GET in a browser
+  app.all(['/api/auth/login', '/api/auth/register', '/api/auth/admin-login', '/api/auth/logout'], (_req, res) => {
+    res.setHeader('Allow', 'POST');
+    res.status(405).json({ error: 'Method not allowed. Use POST for this authentication endpoint.' });
+  });
+
   // Fallback for unknown API routes
   app.all('/api/*', (_req, res) => {
     res.status(404).json({ error: 'API endpoint not found.' });
