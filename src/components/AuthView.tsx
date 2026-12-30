@@ -381,6 +381,7 @@ export function AuthView({ onAuthenticated }: AuthViewProps) {
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="e.g. Priya Sharma"
+                    autoComplete="name"
                     className="w-full px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25 focus:border-[#2563EB]"
                   />
                 </div>
@@ -424,6 +425,7 @@ export function AuthView({ onAuthenticated }: AuthViewProps) {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="student@campus.edu"
+                    autoComplete="email"
                     className="w-full px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25 focus:border-[#2563EB]"
                   />
                 </div>
@@ -440,6 +442,7 @@ export function AuthView({ onAuthenticated }: AuthViewProps) {
                         value={regPassword}
                         onChange={(e) => setRegPassword(e.target.value)}
                         placeholder="Min. 8 chars"
+                        autoComplete="new-password"
                         className="w-full px-3.5 py-2 pr-10 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25 focus:border-[#2563EB]"
                       />
                       <button
@@ -462,6 +465,7 @@ export function AuthView({ onAuthenticated }: AuthViewProps) {
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="Repeat password"
+                      autoComplete="new-password"
                       className="w-full px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25 focus:border-[#2563EB]"
                     />
                   </div>
@@ -609,6 +613,7 @@ export function AuthView({ onAuthenticated }: AuthViewProps) {
                       value={claimPassword}
                       onChange={(e) => setClaimPassword(e.target.value)}
                       placeholder="Minimum 8 characters"
+                      autoComplete="new-password"
                       className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25 focus:border-[#2563EB]"
                     />
                   </div>
@@ -622,6 +627,7 @@ export function AuthView({ onAuthenticated }: AuthViewProps) {
                       value={claimConfirm}
                       onChange={(e) => setClaimConfirm(e.target.value)}
                       placeholder="Repeat password"
+                      autoComplete="new-password"
                       className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25 focus:border-[#2563EB]"
                     />
                   </div>
@@ -647,6 +653,7 @@ export function AuthView({ onAuthenticated }: AuthViewProps) {
                         value={adminPassword}
                         onChange={(e) => setAdminPassword(e.target.value)}
                         placeholder="Enter admin password"
+                        autoComplete="current-password"
                         className="w-full pl-10 pr-11 py-2.5 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25 focus:border-[#2563EB]"
                       />
                       <button

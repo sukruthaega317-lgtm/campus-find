@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'http';
-import { createApiApp } from '../server/app';
+import { createApiApp } from './app';
 
 const app = createApiApp();
 
@@ -31,7 +31,11 @@ export default function handler(req: IncomingMessage, res: ServerResponse): void
   if (req.url) {
     req.url = restoreOriginalUrl(req.url);
   }
-  const maybePreparsed = req as IncomingMessage & { body?: unknown; _body?: boolean; readableEnded?: boolean };
+  const maybePreparsed = req as IncomingMessage & {
+    body?: unknown;
+    _body?: boolean;
+    readableEnded?: boolean;
+  };
   if (maybePreparsed.body !== undefined && maybePreparsed.readableEnded && !maybePreparsed._body) {
     maybePreparsed._body = true;
   }

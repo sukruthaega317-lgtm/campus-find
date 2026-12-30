@@ -1,10 +1,7 @@
-import dotenv from 'dotenv';
 import express from 'express';
 import path from 'path';
 import { createApiApp } from './server/app';
 import { closeMongo, isMongoConfigured } from './server/store';
-
-dotenv.config();
 
 const PORT = Number(process.env.PORT || 3000);
 

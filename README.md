@@ -30,7 +30,7 @@ The app starts on `http://localhost:3000` with a health endpoint at `/api/health
 3. Copy your `mongodb+srv://` connection string into your host's `MONGODB_URI` secret (never hardcode it in code). If a password is ever shared or exposed, rotate it immediately in **Database Access**.
 
 ### 2. Vercel
-1. Push this repository to GitHub and import it in **Vercel** (the included `vercel.json` builds only the frontend into `dist/` and routes `/api/*` and `/uploads/*` to `api/index.ts`).
+1. Push this repository to GitHub and import it in **Vercel** (the included `vercel.json` builds only the frontend into `dist/` and routes `/api/*` and `/uploads/*` to the pre-bundled `api/index.js` serverless function).
 2. In **Vercel Project Settings → Environment Variables**, add:
    - `MONGODB_URI` (required on Vercel for persistent data and photos)
    - `MONGODB_DB_NAME` (`campusfind`)
