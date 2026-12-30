@@ -8,8 +8,8 @@ import {
   UserX,
   XCircle,
 } from 'lucide-react';
-import { api, formatDateTime, formatShortDate } from '../lib/api.ts';
-import { ITEM_STATUSES, type AdminOverviewPayload, type ItemStatus } from '../lib/types.ts';
+import { api, formatDateTime, formatShortDate } from './lib/api.ts';
+import { ITEM_STATUSES, type AdminOverviewPayload, type ItemStatus } from './lib/types.ts';
 import { StatusBadge } from './StatusBadge.tsx';
 
 interface AdminDashboardViewProps {

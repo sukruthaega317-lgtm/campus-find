@@ -9,8 +9,8 @@ import {
   PlusCircle,
   SearchCheck,
 } from 'lucide-react';
-import { api, formatShortDate } from '../lib/api.ts';
-import type { AppView, AuthUser, DashboardPayload } from '../lib/types.ts';
+import { api, formatShortDate } from './lib/api.ts';
+import type { AppView, AuthUser, DashboardPayload } from './lib/types.ts';
 import { ItemCard } from './ItemCard.tsx';
 import type { ActiveChatTarget } from './MessagesView.tsx';
 

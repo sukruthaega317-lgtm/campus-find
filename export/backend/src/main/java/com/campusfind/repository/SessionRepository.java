@@ -1,6 +1,6 @@
 package com.campusfind.repository;
 
 import com.campusfind.model.Session;
-import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.mongodb.repository.MongoRepository;
 
-public interface SessionRepository extends JpaRepository<Session, String> {}
+public interface SessionRepository extends MongoRepository<Session, String> {}

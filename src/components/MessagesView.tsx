@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AlertCircle, MessageSquare } from 'lucide-react';
-import { api, formatDateTime } from '../lib/api.ts';
-import type { AuthUser, ChatThreadDTO } from '../lib/types.ts';
+import { api, formatDateTime } from './lib/api.ts';
+import type { AuthUser, ChatThreadDTO } from './lib/types.ts';
 import { ChatBox } from './ChatBox.tsx';
 import { ItemMedia } from './ItemMedia.tsx';
 

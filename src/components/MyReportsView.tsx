@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AlertCircle, Edit3, Eye, PlusCircle, Trash2 } from 'lucide-react';
-import { api, formatShortDate } from '../lib/api.ts';
-import { ITEM_STATUSES, type AppView, type ItemDTO } from '../lib/types.ts';
+import { api, formatShortDate } from './lib/api.ts';
+import { ITEM_STATUSES, type AppView, type ItemDTO } from './lib/types.ts';
 import { ItemMedia } from './ItemMedia.tsx';
 import { StatusBadge } from './StatusBadge.tsx';
 

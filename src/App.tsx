@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { CheckCircle2, X } from 'lucide-react';
-import { api, setAuthToken } from './lib/api.ts';
-import type { AppView, AuthUser, ItemDTO } from './lib/types.ts';
+import { api, setAuthToken } from './components/lib/api.ts';
+import type { AppView, AuthUser, ItemDTO } from './components/lib/types.ts';
 import { AdminDashboardView } from './components/AdminDashboardView.tsx';
 import { AppShell } from './components/AppShell.tsx';
 import { AuthView } from './components/AuthView.tsx';

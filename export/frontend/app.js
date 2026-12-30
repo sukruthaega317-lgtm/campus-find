@@ -1,6 +1,6 @@
 // Standalone CampusFind Frontend JavaScript
 // Connects to Java Spring Boot backend API at API_BASE.
-const API_BASE = "http://localhost:8080";
+const API_BASE = window.CAMPUSFIND_API_BASE || "http://localhost:8080";
 
 let authToken = null;
 let currentUser = null;
@@ -104,7 +104,13 @@ document.getElementById("register-form").addEventListener("submit", async (e) =>
         confirmPassword: document.getElementById("reg-confirm").value,
       }),
     });
-    enterApp(res.user, res.token);
+    const registeredEmail = document.getElementById("reg-email").value.trim();
+    e.target.reset();
+    setAuthTab("login");
+    const notice = document.getElementById("auth-notice");
+    notice.textContent = res.message || "Account created! Please sign in.";
+    notice.classList.remove("hidden");
+    document.getElementById("login-identifier").value = registeredEmail;
   } catch (err) {
     showAuthError(err.message);
   }

@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AlertCircle, RotateCcw, Search } from 'lucide-react';
-import { api } from '../lib/api.ts';
+import { api } from './lib/api.ts';
 import {
   CAMPUS_LOCATIONS,
   ITEM_CATEGORIES,
   ITEM_STATUSES,
   type ItemDTO,
-} from '../lib/types.ts';
+} from './lib/types.ts';
 import { ItemCard } from './ItemCard.tsx';
 
 interface SearchViewProps {

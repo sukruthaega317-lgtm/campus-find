@@ -7,7 +7,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import { api } from '../lib/api.ts';
+import { api } from './lib/api.ts';
 import {
   CAMPUS_LOCATIONS,
   ITEM_CATEGORIES,
@@ -15,7 +15,7 @@ import {
   type ItemDTO,
   type MatchCandidate,
   type ReportType,
-} from '../lib/types.ts';
+} from './lib/types.ts';
 
 interface ReportFormViewProps {
   type: ReportType;

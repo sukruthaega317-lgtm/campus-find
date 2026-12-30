@@ -1,6 +1,6 @@
 import { ArrowUpRight, GitCompareArrows } from 'lucide-react';
-import { formatShortDate } from '../lib/api.ts';
-import type { ItemDTO } from '../lib/types.ts';
+import { formatShortDate } from './lib/api.ts';
+import type { ItemDTO } from './lib/types.ts';
 import { ItemMedia } from './ItemMedia.tsx';
 import { StatusBadge } from './StatusBadge.tsx';
 

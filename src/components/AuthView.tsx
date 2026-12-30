@@ -8,8 +8,8 @@ import {
   ShieldCheck,
   UserPlus,
 } from 'lucide-react';
-import { api, setAuthToken } from '../lib/api.ts';
-import { CAMPUS_ILLUSTRATION, type AuthUser } from '../lib/types.ts';
+import { api, setAuthToken } from './lib/api.ts';
+import { CAMPUS_ILLUSTRATION, type AuthUser } from './lib/types.ts';
 import { CampusLogo } from './CampusLogo.tsx';
 
 type AuthMode = 'login' | 'register' | 'forgot' | 'admin';

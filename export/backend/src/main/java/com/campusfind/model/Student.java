@@ -1,36 +1,30 @@
 package com.campusfind.model;
 
-import jakarta.persistence.*;
 import java.time.Instant;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.mapping.Document;
 
-@Entity
-@Table(name = "students")
+@Document(collection = "students")
 public class Student {
   @Id
-  @Column(length = 64)
   public String id;
 
-  @Column(name = "student_id", nullable = false, unique = true, length = 32)
+  @Indexed(unique = true)
   public String studentId;
 
-  @Column(name = "full_name", nullable = false, length = 100)
   public String fullName;
 
-  @Column(nullable = false, unique = true, length = 120)
+  @Indexed(unique = true)
   public String email;
 
-  @Column(nullable = false, length = 80)
   public String department = "General Studies";
 
-  @Column(name = "password_hash", nullable = false, length = 255)
   public String passwordHash;
 
-  @Column(nullable = false, length = 16)
   public String role = "student";
 
-  @Column(nullable = false)
   public boolean active = true;
 
-  @Column(name = "created_at", nullable = false)
   public Instant createdAt = Instant.now();
 }

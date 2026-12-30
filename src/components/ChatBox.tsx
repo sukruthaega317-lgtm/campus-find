@@ -7,8 +7,8 @@ import {
   Send,
   Shield,
 } from 'lucide-react';
-import { api, formatDateTime } from '../lib/api.ts';
-import type { AuthUser, MessageDTO } from '../lib/types.ts';
+import { api, formatDateTime } from './lib/api.ts';
+import type { AuthUser, MessageDTO } from './lib/types.ts';
 
 interface ChatBoxProps {
   itemId: string;

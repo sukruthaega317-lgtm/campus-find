@@ -16,7 +16,7 @@
   <artifactId>campusfind-backend</artifactId>
   <version>1.0.0</version>
   <name>CampusFind Backend</name>
-  <description>Smart Campus Lost &amp; Found System - Spring Boot REST API</description>
+  <description>Smart Campus Lost &amp; Found System - Spring Boot REST API (MongoDB)</description>
 
   <properties>
     <java.version>17</java.version>
@@ -29,16 +29,11 @@
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-data-jpa</artifactId>
+      <artifactId>spring-boot-starter-data-mongodb</artifactId>
     </dependency>
     <dependency>
       <groupId>org.springframework.security</groupId>
       <artifactId>spring-security-crypto</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>com.mysql</groupId>
-      <artifactId>mysql-connector-j</artifactId>
-      <scope>runtime</scope>
     </dependency>
   </dependencies>
 

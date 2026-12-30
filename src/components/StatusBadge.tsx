@@ -1,5 +1,5 @@
 import { CheckCircle2, Compass, GitCompareArrows, SearchCheck } from 'lucide-react';
-import type { ItemStatus } from '../lib/types.ts';
+import type { ItemStatus } from './lib/types.ts';
 
 interface StatusBadgeProps {
   status: ItemStatus;

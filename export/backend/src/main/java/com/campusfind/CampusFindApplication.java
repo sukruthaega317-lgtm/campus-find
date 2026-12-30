@@ -7,10 +7,10 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
-@SpringBootApplication
+@SpringBootApplication(scanBasePackages = "com.campusfind")
 public class CampusFindApplication {
 
-  @Value("${campusfind.cors-origin:http://localhost:5500}")
+  @Value("${campusfind.cors-origin:http://localhost:5500,http://localhost:3000,http://localhost:5173}")
   private String allowedOrigins;
 
   public static void main(String[] args) {

@@ -8,7 +8,7 @@ import {
   Smartphone,
   Wallet,
 } from 'lucide-react';
-import type { ItemCategory } from '../lib/types.ts';
+import type { ItemCategory } from './lib/types.ts';
 
 interface ItemMediaProps {
   src: string;

@@ -10,7 +10,7 @@ import {
   ShieldCheck,
   X,
 } from 'lucide-react';
-import type { AppView, AuthUser } from '../lib/types.ts';
+import type { AppView, AuthUser } from './lib/types.ts';
 import { CampusLogo } from './CampusLogo.tsx';
 
 interface AppShellProps {

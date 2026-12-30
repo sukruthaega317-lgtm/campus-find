@@ -12,8 +12,8 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { api, formatDateTime, formatShortDate } from '../lib/api.ts';
-import type { AuthUser, ClaimDTO, ItemDTO, MatchCandidate } from '../lib/types.ts';
+import { api, formatDateTime, formatShortDate } from './lib/api.ts';
+import type { AuthUser, ClaimDTO, ItemDTO, MatchCandidate } from './lib/types.ts';
 import { ChatBox } from './ChatBox.tsx';
 import { ItemMedia } from './ItemMedia.tsx';
 import type { ActiveChatTarget } from './MessagesView.tsx';

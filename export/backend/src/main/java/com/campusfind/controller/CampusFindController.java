@@ -4,7 +4,6 @@ import com.campusfind.model.*;
 import com.campusfind.repository.*;
 import com.campusfind.service.MatchingService;
 import com.campusfind.service.MatchingService.MatchResult;
-import jakarta.transaction.Transactional;
 import java.io.IOException;
 import java.nio.file.*;
 import java.security.SecureRandom;
@@ -13,14 +12,18 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.regex.Pattern;
+import org.bson.Document;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.http.*;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
+@RequestMapping("/api")
 public class CampusFindController {
 
   private static final Pattern SAFE_FILE = Pattern.compile("^[a-zA-Z0-9_-]+\\.(jpg|png|webp)$");
@@ -37,6 +40,7 @@ public class CampusFindController {
   private final ClaimRepository claims;
   private final SessionRepository sessions;
   private final MatchingService matching;
+  private final MongoTemplate mongoTemplate;
   private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
   private final SecureRandom random = new SecureRandom();
 
@@ -52,13 +56,15 @@ public class CampusFindController {
       MessageRepository messages,
       ClaimRepository claims,
       SessionRepository sessions,
-      MatchingService matching) {
+      MatchingService matching,
+      MongoTemplate mongoTemplate) {
     this.students = students;
     this.items = items;
     this.messages = messages;
     this.claims = claims;
     this.sessions = sessions;
     this.matching = matching;
+    this.mongoTemplate = mongoTemplate;
   }
 
   private String genId(String prefix) {
@@ -144,13 +150,19 @@ public class CampusFindController {
   }
 
   // ---------- Health ----------
-  @GetMapping("/api/health")
-  public Map<String, String> health() {
-    return Map.of("status", "ok");
+  @GetMapping("/health")
+  public ResponseEntity<Map<String, String>> health() {
+    try {
+      mongoTemplate.executeCommand(new Document("ping", 1));
+      return ResponseEntity.ok(Map.of("status", "ok", "database", "mongodb"));
+    } catch (Exception ex) {
+      return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+          .body(Map.of("status", "degraded", "database", "unreachable"));
+    }
   }
 
   // ---------- Auth ----------
-  @PostMapping("/api/auth/register")
+  @PostMapping("/auth/register")
   public ResponseEntity<?> register(@RequestBody Map<String, String> body) {
     String fullName = Optional.ofNullable(body.get("fullName")).orElse("").trim();
     String studentId = Optional.ofNullable(body.get("studentId")).orElse("").trim().toUpperCase();
@@ -160,12 +172,22 @@ public class CampusFindController {
     String confirm = Optional.ofNullable(body.get("confirmPassword")).orElse("");
 
     if (fullName.length() < 2) return ResponseEntity.badRequest().body(Map.of("error", "Enter your full name."));
-    if (studentId.length() < 4) return ResponseEntity.badRequest().body(Map.of("error", "Enter a valid student ID."));
-    if (!email.contains("@")) return ResponseEntity.badRequest().body(Map.of("error", "Enter a valid college email."));
-    if (password.length() < 8) return ResponseEntity.badRequest().body(Map.of("error", "Password must be at least 8 characters."));
+    if (!studentId.matches("^[A-Z0-9-]{4,24}$")) {
+      return ResponseEntity.badRequest().body(Map.of("error", "Student ID must be 4-24 letters, numbers, or hyphens."));
+    }
+    if (!email.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
+      return ResponseEntity.badRequest().body(Map.of("error", "Enter a valid college email."));
+    }
+    if (password.length() < 8 || password.length() > 128) {
+      return ResponseEntity.badRequest().body(Map.of("error", "Password must be between 8 and 128 characters."));
+    }
     if (!password.equals(confirm)) return ResponseEntity.badRequest().body(Map.of("error", "Passwords do not match."));
-    if (students.existsByEmailIgnoreCase(email)) return ResponseEntity.status(409).body(Map.of("error", "Email already registered."));
-    if (students.existsByStudentIdIgnoreCase(studentId)) return ResponseEntity.status(409).body(Map.of("error", "Student ID already registered."));
+    if (students.existsByEmailIgnoreCase(email)) {
+      return ResponseEntity.status(409).body(Map.of("error", "An account with this college email already exists."));
+    }
+    if (students.existsByStudentIdIgnoreCase(studentId)) {
+      return ResponseEntity.status(409).body(Map.of("error", "An account with this Student ID is already registered."));
+    }
 
     Student s = new Student();
     s.id = genId("stu");
@@ -176,12 +198,20 @@ public class CampusFindController {
     s.passwordHash = encoder.encode(password);
     s.role = "student";
     s.active = true;
-    students.save(s);
+    try {
+      students.save(s);
+    } catch (DuplicateKeyException ex) {
+      return ResponseEntity.status(409).body(Map.of("error", "Email or Student ID is already registered."));
+    }
 
-    return ResponseEntity.status(201).body(Map.of("token", createSession(s), "user", publicUser(s)));
+    return ResponseEntity.status(201).body(Map.of(
+        "ok", true,
+        "message", "Account created successfully! Please sign in with your college email or Student ID.",
+        "user", publicUser(s)
+    ));
   }
 
-  @PostMapping("/api/auth/login")
+  @PostMapping("/auth/login")
   public ResponseEntity<?> login(@RequestBody Map<String, String> body) {
     String identifier = Optional.ofNullable(body.get("identifier")).orElse("").trim();
     String password = Optional.ofNullable(body.get("password")).orElse("");
@@ -199,7 +229,25 @@ public class CampusFindController {
     return ResponseEntity.ok(Map.of("token", createSession(user.get()), "user", publicUser(user.get())));
   }
 
-  @PostMapping("/api/auth/admin-login")
+  @GetMapping("/auth/me")
+  public ResponseEntity<?> me(@RequestHeader(value = "Authorization", required = false) String auth) {
+    Optional<Student> user = resolveUser(auth);
+    if (user.isEmpty()) return ResponseEntity.status(401).body(Map.of("error", "Please sign in to continue."));
+    return ResponseEntity.ok(Map.of("user", publicUser(user.get())));
+  }
+
+  @PostMapping("/auth/forgot-password")
+  public ResponseEntity<?> forgotPassword(@RequestBody Map<String, String> body) {
+    String email = Optional.ofNullable(body.get("email")).orElse("").trim();
+    if (!email.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
+      return ResponseEntity.badRequest().body(Map.of("error", "Please enter a valid college email address."));
+    }
+    return ResponseEntity.ok(Map.of(
+        "message", "If an account matches that email, contact the Student Affairs Desk with your college ID to reset your password."
+    ));
+  }
+
+  @PostMapping("/auth/admin-login")
   public ResponseEntity<?> adminLogin(@RequestBody Map<String, String> body) {
     String password = Optional.ofNullable(body.get("password")).orElse("");
     if (adminPasscode == null || adminPasscode.isBlank()) {
@@ -229,7 +277,7 @@ public class CampusFindController {
         b.getBytes(java.nio.charset.StandardCharsets.UTF_8));
   }
 
-  @PostMapping("/api/auth/logout")
+  @PostMapping("/auth/logout")
   public Map<String, Boolean> logout(@RequestHeader(value = "Authorization", required = false) String auth) {
     if (auth != null && auth.startsWith("Bearer ")) {
       sessions.deleteById(auth.substring(7).trim());
@@ -238,7 +286,7 @@ public class CampusFindController {
   }
 
   // ---------- Image Upload & Serving ----------
-  @PostMapping("/api/uploads")
+  @PostMapping("/uploads")
   public ResponseEntity<?> upload(@RequestHeader(value = "Authorization", required = false) String auth,
                                   @RequestBody Map<String, String> body) throws IOException {
     if (resolveUser(auth).isEmpty()) return ResponseEntity.status(401).body(Map.of("error", "Sign in required."));
@@ -265,7 +313,7 @@ public class CampusFindController {
     Path target = root.resolve(name).normalize();
     if (!target.startsWith(root)) return ResponseEntity.status(403).body(Map.of("error", "Invalid upload path."));
     Files.write(target, bytes);
-    return ResponseEntity.status(201).body(Map.of("path", "/uploads/" + name));
+    return ResponseEntity.status(201).body(Map.of("path", "/api/uploads/" + name));
   }
 
   @GetMapping("/uploads/{filename}")
@@ -284,7 +332,7 @@ public class CampusFindController {
   }
 
   // ---------- Dashboard & Items ----------
-  @GetMapping("/api/dashboard")
+  @GetMapping("/dashboard")
   public ResponseEntity<?> dashboard(@RequestHeader(value = "Authorization", required = false) String auth) {
     Optional<Student> meOpt = resolveUser(auth);
     if (meOpt.isEmpty()) return ResponseEntity.status(401).body(Map.of("error", "Sign in required."));
@@ -306,7 +354,7 @@ public class CampusFindController {
     ));
   }
 
-  @GetMapping("/api/items")
+  @GetMapping("/items")
   public ResponseEntity<?> listItems(@RequestHeader(value = "Authorization", required = false) String auth,
                                      @RequestParam(required = false) String q,
                                      @RequestParam(required = false) String category,
@@ -335,7 +383,7 @@ public class CampusFindController {
     return ResponseEntity.ok(Map.of("items", filtered));
   }
 
-  @PostMapping("/api/items")
+  @PostMapping("/items")
   public ResponseEntity<?> createItem(@RequestHeader(value = "Authorization", required = false) String auth,
                                       @RequestBody Map<String, String> body) {
     Optional<Student> meOpt = resolveUser(auth);
@@ -351,8 +399,14 @@ public class CampusFindController {
     if (title.length() < 3 || !CATEGORIES.contains(category) || description.length() < 8 || location.length() < 2) {
       return ResponseEntity.badRequest().body(Map.of("error", "Please fill out all required item fields."));
     }
-    if (!imagePath.isEmpty() && !imagePath.startsWith("/uploads/")) {
+    if (!imagePath.isEmpty() && !imagePath.startsWith("/api/uploads/")) {
       return ResponseEntity.badRequest().body(Map.of("error", "Invalid image path."));
+    }
+    LocalDate parsedDate;
+    try {
+      parsedDate = LocalDate.parse(eventDate);
+    } catch (java.time.format.DateTimeParseException ex) {
+      return ResponseEntity.badRequest().body(Map.of("error", "Enter a valid date (YYYY-MM-DD)."));
     }
 
     Item item = new Item();
@@ -363,7 +417,7 @@ public class CampusFindController {
     item.category = category;
     item.description = description;
     item.location = location;
-    item.eventDate = LocalDate.parse(eventDate);
+    item.eventDate = parsedDate;
     item.imagePath = imagePath;
     item.status = "lost".equals(type) ? "Lost" : "Found";
     items.save(item);
@@ -375,7 +429,7 @@ public class CampusFindController {
     return ResponseEntity.status(201).body(Map.of("item", itemDto(saved, sMap, mMap)));
   }
 
-  @GetMapping("/api/items/{id}")
+  @GetMapping("/items/{id}")
   public ResponseEntity<?> itemDetail(@RequestHeader(value = "Authorization", required = false) String auth,
                                       @PathVariable String id) {
     Optional<Student> meOpt = resolveUser(auth);
@@ -407,8 +461,7 @@ public class CampusFindController {
     ));
   }
 
-  @Transactional
-  @DeleteMapping("/api/items/{id}")
+  @DeleteMapping("/items/{id}")
   public ResponseEntity<?> deleteItem(@RequestHeader(value = "Authorization", required = false) String auth,
                                       @PathVariable String id) {
     Optional<Student> meOpt = resolveUser(auth);
@@ -426,7 +479,7 @@ public class CampusFindController {
   }
 
   // ---------- Two-Way Chatbox ----------
-  @PostMapping("/api/items/{id}/messages")
+  @PostMapping("/items/{id}/messages")
   public ResponseEntity<?> sendMessage(@RequestHeader(value = "Authorization", required = false) String auth,
                                        @PathVariable String id,
                                        @RequestBody Map<String, String> body) {
@@ -476,7 +529,7 @@ public class CampusFindController {
     )));
   }
 
-  @GetMapping("/api/items/{id}/chat")
+  @GetMapping("/items/{id}/chat")
   public ResponseEntity<?> getChat(@RequestHeader(value = "Authorization", required = false) String auth,
                                    @PathVariable String id,
                                    @RequestParam(required = false) String partnerId) {
@@ -508,7 +561,7 @@ public class CampusFindController {
     return ResponseEntity.ok(Map.of("messages", out));
   }
 
-  @GetMapping("/api/chats/threads")
+  @GetMapping("/chats/threads")
   public ResponseEntity<?> chatThreads(@RequestHeader(value = "Authorization", required = false) String auth) {
     Optional<Student> meOpt = resolveUser(auth);
     if (meOpt.isEmpty()) return ResponseEntity.status(401).body(Map.of("error", "Sign in required."));
@@ -540,7 +593,7 @@ public class CampusFindController {
   }
 
   // ---------- Admin ----------
-  @PatchMapping("/api/admin/items/{id}/status")
+  @PatchMapping("/admin/items/{id}/status")
   public ResponseEntity<?> updateStatus(@RequestHeader(value = "Authorization", required = false) String auth,
                                         @PathVariable String id,
                                         @RequestBody Map<String, String> body) {
