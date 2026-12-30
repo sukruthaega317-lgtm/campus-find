@@ -310,6 +310,15 @@ export function createApiApp(): express.Express {
     next();
   });
 
+  // Prevent browser auto-requests for /favicon.ico from logging 404 errors
+  app.get('/favicon.ico', (_req, res) => {
+    res.setHeader('Content-Type', 'image/svg+xml');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.status(200).send(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="8" fill="#142B4A"/><path d="M16 6.5C11.86 6.5 8.5 9.86 8.5 14C8.5 19.35 16 25.5 16 25.5C16 25.5 23.5 19.35 23.5 14C23.5 9.86 20.14 6.5 16 6.5Z" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="14" r="2.75" fill="#60A5FA"/></svg>',
+    );
+  });
+
   // Serve uploaded images safely (MongoDB-backed when MONGODB_URI is set, local folder otherwise)
   app.get(
     '/uploads/:filename',
