@@ -7,7 +7,7 @@ import {
   loadDb,
   saveDb,
   syncItemMatchStatuses,
-} from './db.ts';
+} from './db';
 import type {
   AdminConfig,
   ClaimRecord,
@@ -16,7 +16,7 @@ import type {
   MessageRecord,
   SessionRecord,
   StudentRecord,
-} from './types.ts';
+} from './types';
 
 interface UploadDoc {
   filename: string;
@@ -37,7 +37,14 @@ let mongoDb: Db | null = null;
 let connectingPromise: Promise<Db> | null = null;
 
 function getMongoUri(): string {
-  return (process.env.MONGODB_URI || '').trim();
+  const raw = (process.env.MONGODB_URI || '').trim();
+  if (
+    (raw.startsWith('"') && raw.endsWith('"')) ||
+    (raw.startsWith("'") && raw.endsWith("'"))
+  ) {
+    return raw.slice(1, -1).trim();
+  }
+  return raw;
 }
 
 function getMongoDbName(): string {
@@ -47,6 +54,46 @@ function getMongoDbName(): string {
 export function isMongoConfigured(): boolean {
   const uri = getMongoUri();
   return uri.startsWith('mongodb://') || uri.startsWith('mongodb+srv://');
+}
+
+let lastMongoIssue: string | null = null;
+
+function classifyMongoError(err: unknown): string {
+  const e = err as { name?: string; code?: number; message?: string };
+  const msg = String(e?.message || '');
+  const name = String(e?.name || '');
+  if (name === 'MongoParseError' || /invalid scheme|connection string/i.test(msg)) {
+    return 'invalid_uri';
+  }
+  if (e?.code === 8000 || e?.code === 18 || /authentication failed|bad auth/i.test(msg)) {
+    return 'auth_failed';
+  }
+  if (/ENOTFOUND|querySrv|EAI_AGAIN|ECONNREFUSED/i.test(msg)) {
+    return 'dns_error';
+  }
+  if (/whitelist|IP|SSL|TLS|alert internal error|alert number 80|timed out|selection timed out/i.test(msg)) {
+    return 'network_blocked';
+  }
+  return 'connection_failed';
+}
+
+export function getLastMongoIssue(): string | null {
+  return lastMongoIssue;
+}
+
+export function getMongoIssueHint(code: string | null): string {
+  switch (code) {
+    case 'invalid_uri':
+      return 'MONGODB_URI format is invalid. Use your full mongodb+srv:// connection string with no extra quotes or spaces.';
+    case 'auth_failed':
+      return 'MongoDB authentication failed. Verify the database username and password in MONGODB_URI (URL-encode special characters in the password).';
+    case 'dns_error':
+      return 'MongoDB cluster hostname could not be resolved. Double-check the cluster address in MONGODB_URI.';
+    case 'network_blocked':
+      return 'MongoDB Atlas blocked or timed out the connection. In MongoDB Atlas → Network Access, allow 0.0.0.0/0 (or your host IP) and retry.';
+    default:
+      return 'Database connection unavailable. Please verify MONGODB_URI and MongoDB Atlas Network Access.';
+  }
 }
 
 async function getMongoDb(): Promise<Db> {
@@ -86,10 +133,12 @@ async function getMongoDb(): Promise<Db> {
 
     mongoClient = client;
     mongoDb = db;
+    lastMongoIssue = null;
     return db;
   })().catch((err) => {
     connectingPromise = null;
-    console.error('MongoDB connection error:', err instanceof Error ? err.message : 'Unknown error');
+    lastMongoIssue = classifyMongoError(err);
+    console.error('MongoDB connection error:', lastMongoIssue);
     throw new Error('Database connection unavailable.');
   });
 
@@ -166,6 +215,44 @@ export const store = {
     const db = await getMongoDb();
     const docs = await db.collection<StudentRecord>('students').find({}).toArray();
     return docs.map((d) => stripMongoId(d));
+  },
+
+  async findStudentByEmail(email: string): Promise<StudentRecord | null> {
+    const normalized = email.trim().toLowerCase();
+    if (!isMongoConfigured()) {
+      return loadDb().students.find((s) => s.email.toLowerCase() === normalized) ?? null;
+    }
+    const db = await getMongoDb();
+    const doc = await db.collection<StudentRecord>('students').findOne({ email: normalized });
+    return doc ? stripMongoId(doc) : null;
+  },
+
+  async findStudentByStudentId(studentId: string): Promise<StudentRecord | null> {
+    const normalized = studentId.trim().toUpperCase();
+    if (!isMongoConfigured()) {
+      return loadDb().students.find((s) => s.studentId.toUpperCase() === normalized) ?? null;
+    }
+    const db = await getMongoDb();
+    const doc = await db.collection<StudentRecord>('students').findOne({ studentId: normalized });
+    return doc ? stripMongoId(doc) : null;
+  },
+
+  async findStudentByIdentifier(identifier: string): Promise<StudentRecord | null> {
+    const trimmed = identifier.trim();
+    const lower = trimmed.toLowerCase();
+    const upper = trimmed.toUpperCase();
+    if (!isMongoConfigured()) {
+      return (
+        loadDb().students.find(
+          (s) => s.email.toLowerCase() === lower || s.studentId.toUpperCase() === upper,
+        ) ?? null
+      );
+    }
+    const db = await getMongoDb();
+    const doc = await db.collection<StudentRecord>('students').findOne({
+      $or: [{ email: lower }, { studentId: upper }],
+    });
+    return doc ? stripMongoId(doc) : null;
   },
 
   async insertStudent(student: StudentRecord): Promise<void> {

@@ -56,7 +56,9 @@ async function request<T>(
     const message =
       typeof payload.error === 'string'
         ? payload.error
-        : `Request failed (${res.status})`;
+        : res.status === 404
+          ? 'Backend API endpoint not found (404). Make sure the backend server is running and properly deployed.'
+          : `Request failed (${res.status})`;
     throw new ApiError(message, res.status, payload);
   }
   return payload as T;
@@ -71,7 +73,11 @@ export const api = {
     department: string;
     password: string;
     confirmPassword: string;
-  }) => request<{ token: string; user: AuthUser }>('/api/auth/register', { method: 'POST', body: JSON.stringify(body) }),
+  }) =>
+    request<{ ok: boolean; message: string; user: AuthUser }>('/api/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
 
   login: (body: { identifier: string; password: string }) =>
     request<{ token: string; user: AuthUser }>('/api/auth/login', { method: 'POST', body: JSON.stringify(body) }),

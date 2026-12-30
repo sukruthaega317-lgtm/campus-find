@@ -29,7 +29,16 @@ The app starts on `http://localhost:3000` with a health endpoint at `/api/health
 2. Under **Network Access**, allow your hosting provider's outbound IP addresses (or `0.0.0.0/0` only when required by serverless platforms with dynamic IPs).
 3. Copy your `mongodb+srv://` connection string into your host's `MONGODB_URI` secret (never hardcode it in code). If a password is ever shared or exposed, rotate it immediately in **Database Access**.
 
-### 2. Docker / Google Cloud Run
+### 2. Vercel
+1. Push this repository to GitHub and import it in **Vercel** (the included `vercel.json` builds only the frontend into `dist/` and routes `/api/*` and `/uploads/*` to `api/index.ts`).
+2. In **Vercel Project Settings → Environment Variables**, add:
+   - `MONGODB_URI` (required on Vercel for persistent data and photos)
+   - `MONGODB_DB_NAME` (`campusfind`)
+   - `ADMIN_PASSCODE` (optional; if omitted, claim the admin password on first visit)
+3. In **MongoDB Atlas → Network Access**, allow `0.0.0.0/0` so Vercel's dynamic serverless IPs can connect.
+4. Click **Redeploy**.
+
+### 3. Docker / Google Cloud Run
 ```bash
 docker build -t campusfind .
 docker run -p 3000:3000 \
@@ -40,10 +49,10 @@ docker run -p 3000:3000 \
 ```
 When `MONGODB_URI` is configured, both records and uploaded item photos are stored inside MongoDB, so no persistent disk volumes are required. (If running without MongoDB, mount persistent volumes for `/app/data` and `/app/uploads`.)
 
-### 3. Render
+### 4. Render
 Push this repository to GitHub and create a new **Blueprint** service using `render.yaml`. Set `MONGODB_URI` and `ADMIN_PASSCODE` in the Render Environment tab.
 
-### 4. Railway / Heroku
+### 5. Railway / Heroku
 Push this repository and deploy directly; the included `Procfile` runs `dist/server.mjs` after `npm run build`. Set `MONGODB_URI`, `MONGODB_DB_NAME`, and `ADMIN_PASSCODE` in your service variables.
 
 ## Data Storage

@@ -1,12 +1,17 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import type { DatabaseSchema } from './types.ts';
-import { computeAllMatches } from './matching.ts';
+import type { DatabaseSchema } from './types';
+import { computeAllMatches } from './matching';
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
+const IS_VERCEL = process.env.VERCEL === '1';
+const DATA_DIR = IS_VERCEL
+  ? path.resolve('/tmp', 'campusfind-data')
+  : path.resolve(process.cwd(), 'data');
 const DB_PATH = path.resolve(DATA_DIR, 'campusfind.json');
-export const UPLOADS_DIR = path.resolve(process.cwd(), 'uploads');
+export const UPLOADS_DIR = IS_VERCEL
+  ? path.resolve('/tmp', 'campusfind-uploads')
+  : path.resolve(process.cwd(), 'uploads');
 
 export function ensureDirectories(): void {
   if (!fs.existsSync(DATA_DIR)) {

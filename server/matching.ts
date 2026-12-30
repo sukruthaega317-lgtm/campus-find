@@ -1,4 +1,4 @@
-import type { ItemRecord, MatchCandidate, ItemDTO } from './types.ts';
+import type { ItemRecord, MatchCandidate, ItemDTO } from './types';
 
 const STOP_WORDS = new Set([
   'the',

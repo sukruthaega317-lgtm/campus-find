@@ -95,20 +95,26 @@ export function AuthView({ onAuthenticated }: AuthViewProps) {
     e.preventDefault();
     setError('');
     setNotice('');
-    if (fullName.trim().length < 2) {
+
+    const cleanName = fullName.trim();
+    const cleanStudentId = studentId.trim().toUpperCase();
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanDepartment = department.trim() || 'General Studies';
+
+    if (cleanName.length < 2) {
       setError('Please enter your full name.');
       return;
     }
-    if (studentId.trim().length < 4) {
-      setError('Please enter a valid student ID (at least 4 characters).');
+    if (!/^[A-Z0-9-]{4,24}$/.test(cleanStudentId)) {
+      setError('Student ID must be 4–24 letters, numbers, or hyphens (no spaces or slashes).');
       return;
     }
-    if (!email.includes('@')) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       setError('Please enter a valid college email address.');
       return;
     }
-    if (regPassword.length < 8) {
-      setError('Password must be at least 8 characters long.');
+    if (regPassword.length < 8 || regPassword.length > 128) {
+      setError('Password must be between 8 and 128 characters long.');
       return;
     }
     if (regPassword !== confirmPassword) {
@@ -119,18 +125,30 @@ export function AuthView({ onAuthenticated }: AuthViewProps) {
     setLoading(true);
     try {
       const res = await api.register({
-        fullName: fullName.trim(),
-        studentId: studentId.trim(),
-        email: email.trim(),
-        department: department.trim() || 'General Studies',
+        fullName: cleanName,
+        studentId: cleanStudentId,
+        email: cleanEmail,
+        department: cleanDepartment,
         password: regPassword,
         confirmPassword,
       });
-      setNotice('Account created successfully. Opening your CampusFind dashboard...');
-      setAuthToken(res.token);
-      setTimeout(() => onAuthenticated(res.user), 350);
+      // Redirect user to the Login page with success confirmation and pre-filled email
+      setFullName('');
+      setStudentId('');
+      setEmail('');
+      setDepartment('Computer Science');
+      setRegPassword('');
+      setConfirmPassword('');
+      setIdentifier(cleanEmail);
+      setLoginPassword('');
+      setShowPassword(false);
+      setError('');
+      setNotice(
+        res.message || 'Account created successfully! Please sign in with your college email or Student ID.',
+      );
+      setMode('login');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Registration failed.');
+      setError(err instanceof Error ? err.message : 'Registration failed. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -247,6 +265,13 @@ export function AuthView({ onAuthenticated }: AuthViewProps) {
                 </div>
               )}
 
+              {notice && (
+                <div className="mb-5 flex items-start gap-2.5 p-3.5 rounded-lg bg-emerald-50 border border-emerald-200 text-sm text-emerald-800">
+                  <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{notice}</span>
+                </div>
+              )}
+
               <form onSubmit={handleStudentLogin} className="space-y-4">
                 <div>
                   <label htmlFor="login-identifier" className="block text-sm font-medium text-[#142B4A] mb-1.5">
@@ -345,7 +370,7 @@ export function AuthView({ onAuthenticated }: AuthViewProps) {
                 </div>
               )}
 
-              <form onSubmit={handleRegister} className="space-y-3.5">
+              <form onSubmit={handleRegister} noValidate className="space-y-3.5">
                 <div>
                   <label htmlFor="reg-name" className="block text-sm font-medium text-[#142B4A] mb-1">
                     Full Name
